@@ -5,9 +5,10 @@ import '../../../../styles/sizes.dart';
 import '../../../../styles/themes.dart';
 import '../../data/resume_data.dart';
 import '../../domain/models/LanguageEntity.dart';
-import 'TagChip.dart';
+import 'SkillWidget.dart';
 
-/// Цветной сайдбар: фото, имя, контакты, навыки, языки.
+/// Боковая колонка (светло-серая, как на umerenkov.dev):
+/// фото, имя, контакты, навыки, языки.
 class SidebarWidget extends StatelessWidget {
   const SidebarWidget({super.key});
 
@@ -16,12 +17,12 @@ class SidebarWidget extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     return Container(
-      color: scheme.primaryContainer,
+      color: scheme.surfaceContainerLow,
       padding: AppSizes.sidebarPaddings,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(child: _Avatar(borderColor: scheme.onPrimaryContainer)),
+          const Center(child: _Avatar()),
           const SizedBox(height: 20),
           Text(
             ResumeData.name,
@@ -30,7 +31,6 @@ class SidebarWidget extends StatelessWidget {
               context,
               size: AppSizes.nameTextSize,
               height: 1.25,
-              color: scheme.onPrimaryContainer,
             ),
           ),
           const SizedBox(height: 8),
@@ -40,7 +40,7 @@ class SidebarWidget extends StatelessWidget {
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
+              color: scheme.primary,
             ),
           ),
           const SizedBox(height: 32),
@@ -58,18 +58,17 @@ class SidebarWidget extends StatelessWidget {
           const SizedBox(height: AppSizes.intergroupPadding),
           _SidebarSection(
             header: "КЛЮЧЕВЫЕ НАВЫКИ",
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 4,
               children:
-                  ResumeData.skills
+                  ResumeData.skills.entries
                       .map(
-                        (s) => TagChip(
-                          text: s,
-                          background: scheme.onPrimaryContainer.withValues(
-                            alpha: 0.14,
-                          ),
-                          foreground: scheme.onPrimaryContainer,
+                        (s) => SkillWidget(
+                          key: ValueKey(s.key),
+                          skillName: s.key,
+                          additionalSkills: s.value,
+                          animateHint: s.key == ResumeData.skills.keys.first,
                         ),
                       )
                       .toList(),
@@ -93,25 +92,26 @@ class SidebarWidget extends StatelessWidget {
 }
 
 class _Avatar extends StatelessWidget {
-  final Color borderColor;
-
-  const _Avatar({required this.borderColor});
+  const _Avatar();
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Container(
       width: AppSizes.avatarSize,
       height: AppSizes.avatarSize,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(
-          color: borderColor.withValues(alpha: 0.85),
-          width: 2,
-        ),
+        border: Border.all(color: scheme.outlineVariant, width: 2),
       ),
       child: ClipOval(
-        child: Image.asset(ResumeData.photoAsset, fit: BoxFit.cover),
+        child: Image.asset(
+          ResumeData.photoAsset,
+          fit: BoxFit.cover,
+          alignment: const Alignment(0, -0.22),
+        ),
       ),
     );
   }
@@ -125,7 +125,7 @@ class _SidebarSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = Theme.of(context).colorScheme.onPrimaryContainer;
+    final scheme = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,11 +135,10 @@ class _SidebarSection extends StatelessWidget {
           style: AppTextStyles.heading(
             context,
             size: 13,
-            color: fg,
           ).copyWith(letterSpacing: 1),
         ),
         const SizedBox(height: 8),
-        Container(height: 1, color: fg.withValues(alpha: 0.25)),
+        Container(height: 1, color: scheme.outlineVariant),
         const SizedBox(height: 14),
         child,
       ],
@@ -154,21 +153,21 @@ class _ContactRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = Theme.of(context).colorScheme.onPrimaryContainer;
+    final scheme = Theme.of(context).colorScheme;
     final url = contact.url;
 
     final row = Row(
       children: [
-        Icon(contact.icon, size: 18, weight: 600, color: fg.withValues(alpha: 0.75)),
+        Icon(contact.icon, size: 18, weight: 600, color: scheme.primary),
         const SizedBox(width: 10),
         Flexible(
           child: Text(
             contact.text,
             style: TextStyle(
               fontSize: AppSizes.accentTextSize,
-              color: fg,
+              color: url != null ? scheme.primary : scheme.outline,
               decoration: url != null ? TextDecoration.underline : null,
-              decorationColor: fg.withValues(alpha: 0.5),
+              decorationColor: scheme.primary.withValues(alpha: 0.5),
             ),
           ),
         ),
@@ -190,7 +189,7 @@ class _LanguageRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = Theme.of(context).colorScheme.onPrimaryContainer;
+    final scheme = Theme.of(context).colorScheme;
 
     return Row(
       children: [
@@ -203,14 +202,14 @@ class _LanguageRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: AppSizes.accentTextSize,
                   fontWeight: FontWeight.w600,
-                  color: fg,
+                  color: scheme.outline,
                 ),
               ),
               Text(
                 language.levelLabel,
                 style: TextStyle(
                   fontSize: AppSizes.baseTextSize - 1,
-                  color: fg.withValues(alpha: 0.7),
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -225,8 +224,8 @@ class _LanguageRow extends StatelessWidget {
               height: 9,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: filled ? fg : Colors.transparent,
-                border: Border.all(color: fg.withValues(alpha: 0.6), width: 1.2),
+                color: filled ? scheme.primary : Colors.transparent,
+                border: Border.all(color: scheme.primary, width: 1.2),
               ),
             );
           }),

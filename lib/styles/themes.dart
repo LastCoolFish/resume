@@ -4,6 +4,24 @@ import 'package:resume/styles/colors.dart';
 import 'package:resume/styles/sizes.dart';
 
 class AppTheme {
+  static final ThemeData darkTheme = _build(
+    const ColorScheme.dark(
+      surface: Color(0xff000000),
+      surfaceContainer: Color(0xff1f150c),
+      surfaceContainerLow: Color(0xff130c06),
+      surfaceContainerHigh: Color(0xff412d15),
+      surfaceContainerHighest: Color(0xff412d15),
+      primary: Color(0xffe1dcc9),
+      onPrimary: Color(0xff1f150c),
+      secondaryContainer: Color(0xff412d15),
+      onSecondaryContainer: Color(0xffe1dcc9),
+      onSurface: Color(0xffe1dcc9),
+      onSurfaceVariant: Color(0xffbdb4a1),
+      outline: Color(0xffe1dcc9),
+      outlineVariant: Color(0xff412d15),
+      shadow: Color(0x66000000),
+    ),
+  );
   static ThemeData liteTheme = _build(
     ColorScheme.light(
       surface: LightColors.surface,
@@ -11,8 +29,6 @@ class AppTheme {
       surfaceContainerLow: LightColors.surfaceContainerLow,
       primary: LightColors.primary,
       onPrimary: LightColors.onPrimary,
-      primaryContainer: LightColors.sidebar,
-      onPrimaryContainer: LightColors.onSidebar,
       secondaryContainer: LightColors.tagBackground,
       onSecondaryContainer: LightColors.tagText,
       onSurface: LightColors.outline,
@@ -20,25 +36,6 @@ class AppTheme {
       outline: LightColors.outline,
       outlineVariant: LightColors.outlineVariant,
       shadow: LightColors.shadow,
-    ),
-  );
-
-  static ThemeData darkTheme = _build(
-    ColorScheme.dark(
-      surface: DarkColors.surface,
-      surfaceContainer: DarkColors.surfaceContainer,
-      surfaceContainerLow: DarkColors.surfaceContainerLow,
-      primary: DarkColors.primary,
-      onPrimary: DarkColors.onPrimary,
-      primaryContainer: DarkColors.sidebar,
-      onPrimaryContainer: DarkColors.onSidebar,
-      secondaryContainer: DarkColors.tagBackground,
-      onSecondaryContainer: DarkColors.tagText,
-      onSurface: DarkColors.outline,
-      onSurfaceVariant: DarkColors.onSurfaceVariant,
-      outline: DarkColors.outline,
-      outlineVariant: DarkColors.outlineVariant,
-      shadow: DarkColors.shadow,
     ),
   );
 

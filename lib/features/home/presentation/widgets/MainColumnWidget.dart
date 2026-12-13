@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
-import '../../../../core/date_format.dart';
 import '../../../../styles/sizes.dart';
 import '../../data/resume_data.dart';
 import 'CourseWidget.dart';
@@ -22,39 +20,29 @@ class MainColumnWidget extends StatelessWidget {
       if (ResumeData.works.isNotEmpty)
         ChapterWidget(
           header: "ОПЫТ РАБОТЫ",
-          icon: Symbols.work,
           content: TimeLineWidget(
+            firstItemOngoing: ResumeData.works.first.endDate == null,
             items:
                 ResumeData.works
-                    .map(
-                      (w) => TimelineItem(
-                        period: PeriodFormat.monthPeriod(w.startDate, w.endDate),
-                        child: WorkExperienceWidget(entity: w),
-                      ),
-                    )
+                    .map((w) => WorkExperienceWidget(entity: w))
                     .toList(),
           ),
         ),
       if (ResumeData.study.isNotEmpty)
         ChapterWidget(
           header: "ОБРАЗОВАНИЕ",
-          icon: Symbols.school,
           content: TimeLineWidget(
+            firstItemOngoing: ResumeData.study.first.endDate == null,
+            markerTopPadding: 7,
             items:
                 ResumeData.study
-                    .map(
-                      (s) => TimelineItem(
-                        period: PeriodFormat.yearPeriod(s.startDate, s.endDate),
-                        child: StudyInfoWidget(entity: s),
-                      ),
-                    )
+                    .map((s) => StudyInfoWidget(entity: s))
                     .toList(),
           ),
         ),
       if (ResumeData.courses.isNotEmpty)
         ChapterWidget(
           header: "КУРСЫ",
-          icon: Symbols.workspace_premium,
           content: Column(
             spacing: 12,
             children:
@@ -64,10 +52,9 @@ class MainColumnWidget extends StatelessWidget {
       if (ResumeData.projects.isNotEmpty)
         ChapterWidget(
           header: "ПРОЕКТЫ",
-          icon: Symbols.code,
           content: Column(
-            spacing: 18,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 16,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children:
                 ResumeData.projects
                     .map((p) => ProjectWidget(entity: p))

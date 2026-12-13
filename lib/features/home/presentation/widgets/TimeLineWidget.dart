@@ -1,138 +1,70 @@
 import 'package:flutter/material.dart';
+import 'package:timelines_plus/timelines_plus.dart';
 
-class TimelineItem {
-  /// Период (допускает перенос строки `\n`).
-  final String period;
-  final Widget child;
-
-  const TimelineItem({required this.period, required this.child});
-}
-
-/// Вертикальный таймлайн. На широком экране даты стоят слева от линии,
-/// на узком — над содержимым записи.
 class TimeLineWidget extends StatelessWidget {
-  final List<TimelineItem> items;
+  final List<Widget> items;
+  final bool firstItemOngoing;
+  final double markerTopPadding;
 
-  static const double _dateColumnWidth = 128;
-  static const double _railWidth = 28;
-  static const double _dotSize = 12;
-  static const double _itemGap = 24;
-
-  /// Ширина экрана, ниже которой даты переносятся над записью.
-  static const double _narrowScreenWidth = 560;
-
-  const TimeLineWidget({super.key, required this.items});
+  const TimeLineWidget({
+    super.key,
+    required this.items,
+    this.firstItemOngoing = false,
+    this.markerTopPadding = 6,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    ColorScheme colorScheme = Theme.of(context).colorScheme;
 
-    // Не LayoutBuilder: таймлайн лежит внутри IntrinsicHeight (HomePage),
-    // а LayoutBuilder не поддерживает intrinsic-размеры (в debug — assert).
-    final wide = MediaQuery.sizeOf(context).width >= _narrowScreenWidth;
-
-    return Column(
-      children: [
-        for (var i = 0; i < items.length; i++)
-          wide
-              ? _wideRow(scheme, items[i], isLast: i == items.length - 1)
-              : _narrowRow(scheme, items[i], isLast: i == items.length - 1),
-      ],
-    );
-  }
-
-  TextStyle _periodStyle(ColorScheme scheme) => TextStyle(
-    fontSize: 13,
-    height: 1.5,
-    fontWeight: FontWeight.w600,
-    color: scheme.primary,
-  );
-
-  Widget _wideRow(
-    ColorScheme scheme,
-    TimelineItem item, {
-    required bool isLast,
-  }) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: _dateColumnWidth,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                item.period,
-                textAlign: TextAlign.right,
-                style: _periodStyle(scheme),
-              ),
-            ),
-          ),
-          _rail(scheme, topGap: 6, isLast: isLast),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: isLast ? 0 : _itemGap),
-              child: item.child,
-            ),
-          ),
-        ],
+    return FixedTimeline.tileBuilder(
+      mainAxisSize: MainAxisSize.min,
+      theme: TimelineThemeData(
+        color: colorScheme.primary,
+        indicatorPosition: 0.00,
+        nodePosition: 0,
+        // nodeItemOverlap: true,
+        // indicatorTheme: IndicatorThemeData(size: 10, position: 0.03),
       ),
-    );
-  }
+      builder: TimelineTileBuilder.connected(
+        itemCount: items.length,
+        indicatorBuilder: (context, index) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: markerTopPadding,
+                child:
+                    index != 0
+                        ? SolidLineConnector(color: colorScheme.primary)
+                        : null,
+              ),
 
-  Widget _narrowRow(
-    ColorScheme scheme,
-    TimelineItem item, {
-    required bool isLast,
-  }) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _rail(scheme, topGap: 4, isLast: isLast),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: isLast ? 0 : _itemGap),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.period.replaceAll("\n", " "),
-                    style: _periodStyle(scheme),
+              // 1. Точный отступ сверху в пикселях. Линия будет идти сквозь него.
+
+              // 2. Сам ваш индикатор
+              ContainerIndicator(
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color:
+                        firstItemOngoing && index == 0
+                            ? colorScheme.surfaceContainer
+                            : colorScheme.primary,
+                    border: Border.all(color: colorScheme.primary, width: 1.5),
                   ),
-                  const SizedBox(height: 2),
-                  item.child,
-                ],
+                ),
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _rail(
-    ColorScheme scheme, {
-    required double topGap,
-    required bool isLast,
-  }) {
-    return SizedBox(
-      width: _railWidth,
-      child: Column(
-        children: [
-          SizedBox(height: topGap),
-          Container(
-            width: _dotSize,
-            height: _dotSize,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: scheme.surfaceContainer,
-              border: Border.all(color: scheme.primary, width: 2),
-            ),
-          ),
-          if (!isLast)
-            Expanded(child: Container(width: 2, color: scheme.primary)),
-        ],
+            ],
+          );
+        },
+        connectorBuilder:
+            (context, index, type) =>
+                SolidLineConnector(color: colorScheme.primary),
+        contentsBuilder: (context, index) {
+          return Column(children: [items[index], SizedBox(height: 20)]);
+        },
       ),
     );
   }

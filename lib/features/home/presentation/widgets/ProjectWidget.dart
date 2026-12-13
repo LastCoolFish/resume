@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../../core/open_url.dart';
 import '../../../../styles/sizes.dart';
@@ -16,40 +15,49 @@ class ProjectWidget extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final url = entity.url;
 
-    final title = Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 6,
-      children: [
-        Text(
-          entity.name,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: url != null ? scheme.primary : scheme.outline,
-          ),
-        ),
-        if (url != null)
-          Icon(Symbols.open_in_new, size: 15, color: scheme.primary),
-      ],
+    final title = Text(
+      entity.name,
+      style: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w700,
+        color: url != null ? scheme.primary : scheme.outline,
+      ),
     );
 
-    return Column(
+    final actions = <Widget>[
+      if (url != null)
+        IconButton(
+          tooltip: 'Открыть ${entity.name} на GitHub',
+          onPressed: () => openUrl(url),
+          style: IconButton.styleFrom(
+            backgroundColor: scheme.surfaceContainerLow,
+            shape: const CircleBorder(),
+            minimumSize: const Size(44, 44),
+            maximumSize: const Size(44, 44),
+            padding: const EdgeInsets.all(8),
+            side: BorderSide(color: scheme.outlineVariant),
+          ),
+          icon: Image.asset(
+            'assets/images/github.png',
+            width: 28,
+            height: 28,
+            color: scheme.brightness == Brightness.dark ? scheme.primary : null,
+            excludeFromSemantics: true,
+          ),
+        ),
+    ];
+
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (url == null)
-          title
-        else
-          MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(onTap: () => openUrl(url), child: title),
-          ),
-        const SizedBox(height: 4),
+        title,
+        const SizedBox(height: 6),
         Text(
           entity.description,
           style: TextStyle(fontSize: AppSizes.accentTextSize),
         ),
         if (entity.stack.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -66,6 +74,31 @@ class ProjectWidget extends StatelessWidget {
           ),
         ],
       ],
+    );
+
+    // Каждый проект — отдельная карточка с рамкой.
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        border: Border.all(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(child: content),
+          if (actions.isNotEmpty) ...[
+            const SizedBox(width: 16),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: actions,
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

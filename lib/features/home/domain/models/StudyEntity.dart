@@ -6,11 +6,14 @@ class StudyEntity {
   final DateTime startDate;
   final DateTime? endDate;
 
+  String get program =>
+      [fieldName, if (specialization.isNotEmpty) specialization].join(', ');
+
   const StudyEntity({
     required this.universityName,
     required this.degree,
     required this.fieldName,
-    required this.specialization,
+    this.specialization = '',
     required this.startDate,
     this.endDate,
   });

@@ -1,0 +1,84 @@
+name: Deploy resume
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: resume-server
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: stable
+          cache: true
+
+      - name: Build Flutter Web
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build web --release --no-pub
+
+      - name: Package commit and web build
+        run: |
+          bundle_dir="$(mktemp -d)"
+          git archive "$GITHUB_SHA" | tar -xf - -C "$bundle_dir"
+          mkdir -p "$bundle_dir/build"
+          cp -a build/web "$bundle_dir/build/web"
+          archive="resume-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar.gz"
+          tar -czf "$RUNNER_TEMP/$archive" -C "$bundle_dir" .
+          printf 'DEPLOY_ARCHIVE=%s\n' "$archive" >> "$GITHUB_ENV"
+
+      - name: Upload and deploy over SSH
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          : "${DEPLOY_SSH_KEY:?Set the DEPLOY_SSH_KEY secret}"
+          : "${DEPLOY_KNOWN_HOSTS:?Set the DEPLOY_KNOWN_HOSTS secret}"
+          if [[ ! "$DEPLOY_HOST" =~ ^[a-zA-Z0-9.:-]+$ ||
+                ! "$DEPLOY_USER" =~ ^[a-zA-Z0-9_.-]+$ ||
+                ! "$DEPLOY_PORT" =~ ^[0-9]{1,5}$ ]]; then
+            echo 'Set valid repository variables DEPLOY_HOST, DEPLOY_USER and optionally DEPLOY_PORT.' >&2
+            exit 1
+          fi
+
+          umask 077
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          cat > "$ssh_dir/config" <<EOF
+          Host resume-server
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            Port $DEPLOY_PORT
+            IdentityFile "$ssh_dir/key"
+            UserKnownHostsFile "$ssh_dir/known_hosts"
+            StrictHostKeyChecking yes
+            IdentitiesOnly yes
+            BatchMode yes
+            ConnectTimeout 15
+          EOF
+
+          scp -F "$ssh_dir/config" "$RUNNER_TEMP/$DEPLOY_ARCHIVE" "resume-server:$DEPLOY_ARCHIVE"
+          ssh -F "$ssh_dir/config" resume-server "bash -s -- '$DEPLOY_ARCHIVE'" < deploy/deploy.sh

@@ -1,0 +1,11 @@
+services:
+  resume:
+    build: .
+    restart: unless-stopped
+    networks:
+      - resume
+
+networks:
+  resume:
+    name: resume_network
+    external: true
